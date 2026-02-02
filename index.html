@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Valentine 💘</title>
+  <style>
+    :root{
+      --bg1:#0b1020;
+      --bg2:#120a2a;
+      --card:#ffffff10;
+      --text:#fff;
+      --yes:#22c55e;
+      --no:#ef4444;
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background: radial-gradient(1200px 800px at 20% 10%, #ff4d8d22, transparent 60%),
+                  radial-gradient(900px 700px at 80% 20%, #7c3aed22, transparent 60%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+
+    #fx{
+      position:fixed;
+      inset:0;
+      z-index:0;
+    }
+
+    .wrap{
+      position:relative;
+      z-index:1;
+      width:min(680px, 92vw);
+      padding:24px;
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 24px;
+      padding: 28px 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    h1{
+      margin:0 0 10px 0;
+      font-size: clamp(28px, 4vw, 42px);
+      letter-spacing: .3px;
+    }
+    p{
+      margin:0 0 22px 0;
+      opacity:.9;
+      line-height:1.4;
+    }
+
+    .btnRow{
+      position:relative;
+      display:flex;
+      gap:14px;
+      align-items:center;
+      justify-content:flex-start;
+      padding-top:6px;
+      min-height:72px;
+    }
+
+    button{
+      border:0;
+      padding:14px 18px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor:pointer;
+      box-shadow: 0 12px 30px rgba(0,0,0,.25);
+      transition: transform .12s ease, filter .12s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active{ transform: scale(.98); }
+
+    #yesBtn{
+      background: linear-gradient(180deg, #34d399, #16a34a);
+      color:#05210f;
+    }
+    #yesBtn:hover{ filter: brightness(1.05); }
+
+    #noBtn{
+      position:absolute;          /* on le sort du flux pour pouvoir le déplacer */
+      left: 220px;
+      top: 0px;
+      background: linear-gradient(180deg, #fb7185, #ef4444);
+      color:#2b050a;
+    }
+
+    .footer{
+      margin-top:14px;
+      font-size:13px;
+      opacity:.65;
+    }
+
+    .success{
+      margin-top:18px;
+      padding:14px 14px;
+      border-radius: 14px;
+      background: rgba(34,197,94,.16);
+      border: 1px solid rgba(34,197,94,.35);
+      display:none;
+    }
+    .success strong{ color:#7CFFB1; }
+
+    .heartFloat{
+      position:fixed;
+      font-size:22px;
+      animation: floatUp 2.2s ease-out forwards;
+      pointer-events:none;
+      z-index:2;
+      filter: drop-shadow(0 10px 10px rgba(0,0,0,.25));
+    }
+    @keyframes floatUp{
+      0%{ transform: translateY(0) scale(1); opacity: 1; }
+      100%{ transform: translateY(-180px) scale(1.6); opacity: 0; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="fx"></canvas>
+
+  <div class="wrap">
+    <div class="card">
+      <h1>💘 Veux-tu être ma Valentine ?</h1>
+      <p>Promis, y’a une bonne réponse… 😄</p>
+
+      <div class="btnRow" id="arena">
+        <button id="yesBtn">OUI ✅</button>
+        <button id="noBtn">NON ❌</button>
+      </div>
+
+      <div class="success" id="success">
+        <strong>Yesss !</strong> J’suis trop content 💖
+      </div>
+
+      <div class="footer">Astuce : fonctionne aussi sur téléphone (le NON fuit au toucher).</div>
+    </div>
+  </div>
+
+<script>
+  // -------------------------
+  // Bouton NON qui bouge
+  // -------------------------
+  const arena = document.getElementById('arena');
+  const noBtn = document.getElementById('noBtn');
+  const yesBtn = document.getElementById('yesBtn');
+  const success = document.getElementById('success');
+
+  function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+  function moveNoButton() {
+    const a = arena.getBoundingClientRect();
+    const b = noBtn.getBoundingClientRect();
+
+    // zone disponible (on garde un petit padding)
+    const pad = 6;
+    const maxX = a.width - b.width - pad;
+    const maxY = a.height - b.height - pad;
+
+    // positions aléatoires
+    const x = Math.random() * maxX;
+    const y = Math.random() * maxY;
+
+    noBtn.style.left = `${clamp(x, pad, maxX)}px`;
+    noBtn.style.top  = `${clamp(y, pad, maxY)}px`;
+  }
+
+  // évite le clic sur non : bouge dès qu'on approche
+  noBtn.addEventListener('mouseenter', moveNoButton);
+  noBtn.addEventListener('mousemove', moveNoButton);
+  noBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); moveNoButton(); });
+  noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveNoButton(); }, {passive:false});
+
+  // place initiale
+  moveNoButton();
+
+  // -------------------------
+  // Feu d’artifice (canvas)
+  // -------------------------
+  const canvas = document.getElementById('fx');
+  const ctx = canvas.getContext('2d');
+  let W=0,H=0, DPR=1;
+
+  function resize(){
+    DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    W = Math.floor(window.innerWidth);
+    H = Math.floor(window.innerHeight);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const particles = [];
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+
+  function burst(x,y){
+    const count = 120;
+    const colors = ['#ff4d8d','#22c55e','#60a5fa','#f59e0b','#a78bfa','#f43f5e','#34d399'];
+    for(let i=0;i<count;i++){
+      const angle = rand(0, Math.PI*2);
+      const speed = rand(2.5, 7.5);
+      particles.push({
+        x, y,
+        vx: Math.cos(angle)*speed,
+        vy: Math.sin(angle)*speed,
+        g: 0.06,
+        life: rand(55, 95),
+        size: rand(1.5, 3.2),
+        color: colors[(Math.random()*colors.length)|0],
+        alpha: 1
+      });
+    }
+  }
+
+  function animate(){
+    ctx.clearRect(0,0,W,H);
+    // léger fade pour effet traînée
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0,0,W,H);
+
+    for(let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      p.vy += p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= 1;
+      p.alpha = Math.max(0, p.life/95);
+
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fill();
+
+      if(p.life <= 0 || p.x<-50 || p.x>W+50 || p.y>H+80) particles.splice(i,1);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // petits coeurs qui montent
+  function floatHeart(x,y){
+    const el = document.createElement('div');
+    el.className = 'heartFloat';
+    el.textContent = ['💖','💘','💝','💕','❤️'][Math.floor(Math.random()*5)];
+    el.style.left = (x-10) + 'px';
+    el.style.top  = (y-10) + 'px';
+    document.body.appendChild(el);
+    setTimeout(()=> el.remove(), 2200);
+  }
+
+  // Click OUI -> feu d’artifice
+  function celebrate(){
+    success.style.display = 'block';
+
+    // 4 explosions
+    const cx = W/2, cy = H/2;
+    burst(cx, cy - 80);
+    burst(cx - 180, cy);
+    burst(cx + 180, cy);
+    burst(cx, cy + 80);
+
+    // rafale pendant 2s
+    const start = Date.now();
+    const timer = setInterval(() => {
+      burst(rand(W*0.2, W*0.8), rand(H*0.2, H*0.6));
+      floatHeart(rand(W*0.25, W*0.75), rand(H*0.35, H*0.75));
+      if(Date.now() - start > 2000) clearInterval(timer);
+    }, 180);
+  }
+
+  yesBtn.addEventListener('click', (e)=>{
+    celebrate();
+    // petit "verrouillage" : on enlève le NON après la victoire 😄
+    noBtn.style.display = 'none';
+    yesBtn.textContent = 'OUI !!! 💖';
+  });
+
+  // petit bonus : clic n'importe où = un mini burst (après validation)
+  document.addEventListener('click', (e)=>{
+    if(success.style.display === 'block'){
+      burst(e.clientX, e.clientY);
+      floatHeart(e.clientX, e.clientY);
+    }
+  });
+</script>
+</body>
+</html>
